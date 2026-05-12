@@ -4,6 +4,7 @@
 import tkinter as tk
 from tkinter import messagebox, scrolledtext
 import subprocess
+import requests
 import threading
 import os
 import sys
@@ -18,19 +19,33 @@ class YTDLPLauncher:
         self.root.geometry("1000x800")
         self.root.resizable(True, True)
         
-        # Obtener la carpeta actual (donde se ejecuta el programa)
-        self.script_dir = Path.cwd()
-        
-        # Detectar ejecutables
-        self.yt_dlp_path = self.script_dir / "yt-dlp.exe"
-        self.ffmpeg_path = self.script_dir / "ffmpeg.exe"
-        
-        # Si no encuentra en la carpeta actual, buscar en la carpeta padre
-        if not self.yt_dlp_path.exists() and not self.ffmpeg_path.exists():
-            parent_dir = self.script_dir.parent
-            self.yt_dlp_path = parent_dir / "yt-dlp.exe"
-            self.ffmpeg_path = parent_dir / "ffmpeg.exe"
-            self.script_dir = parent_dir
+        # Determinar la carpeta del script/ejecutable de forma robusta
+        if getattr(sys, 'frozen', False):
+            base_dir = Path(sys.executable).parent
+        else:
+            base_dir = Path(__file__).resolve().parent
+
+        # Si el ejecutable está dentro de build_final, usar la carpeta padre como raíz del proyecto
+        if base_dir.name.lower() == 'build_final':
+            project_root = base_dir.parent
+        else:
+            project_root = base_dir
+
+        self.script_dir = base_dir
+        self.project_root = project_root
+
+        # Detectar ejecutables buscando primero en la carpeta del ejecutable, luego en la raíz del proyecto
+        yt_candidate = None
+        ff_candidate = None
+        for d in (self.script_dir, self.project_root):
+            if d is None:
+                continue
+            if yt_candidate is None and (d / 'yt-dlp.exe').exists():
+                yt_candidate = d / 'yt-dlp.exe'
+            if ff_candidate is None and (d / 'ffmpeg.exe').exists():
+                ff_candidate = d / 'ffmpeg.exe'
+        self.yt_dlp_path = yt_candidate or (self.project_root / 'yt-dlp.exe')
+        self.ffmpeg_path = ff_candidate or (self.project_root / 'ffmpeg.exe')
         
         # Verificar que existan los ejecutables
         if not self.yt_dlp_path.exists():
@@ -43,15 +58,22 @@ class YTDLPLauncher:
             self.root.destroy()
             return
         
+        # Intentar actualizar yt-dlp si hay una versión más reciente
+        try:
+            self.check_and_update_yt_dlp()
+        except Exception:
+            # No bloquear la app si falla la comprobación de actualización
+            pass
+
         # Variable para controlar descarga en curso
         self.downloading = False
         self.current_format = "mp4"
         self.playlist = False
         self.process = None
         
-        # Crear carpeta de descargas en la raíz (no en la carpeta de ejecución)
-        self.downloads_dir = self.script_dir / "descargas"
-        self.downloads_dir.mkdir(exist_ok=True)
+        # Crear carpeta de descargas en la raíz del proyecto (si existe build_final, será la carpeta padre)
+        self.downloads_dir = self.project_root / "descargas"
+        self.downloads_dir.mkdir(parents=True, exist_ok=True)
         
         # Colores profesionales
         self.bg_dark = "#0d1117"
@@ -326,13 +348,25 @@ class YTDLPLauncher:
             self.log(f"Ejecutando: {' '.join(command[:3])} ...", level="info")
             self.log("="*80, level="info")
             
-            # Crear proceso
+            # Crear proceso y ocultar consola en Windows
+            startupinfo = None
+            creationflags = 0
+            if os.name == 'nt':
+                startupinfo = subprocess.STARTUPINFO()
+                startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+                try:
+                    creationflags = subprocess.CREATE_NO_WINDOW
+                except Exception:
+                    creationflags = 0
+
             self.process = subprocess.Popen(
                 command,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 universal_newlines=True,
-                cwd=str(self.script_dir)
+                cwd=str(self.script_dir),
+                startupinfo=startupinfo,
+                creationflags=creationflags
             )
             
             # Leer línea por línea
@@ -345,12 +379,31 @@ class YTDLPLauncher:
                 if line:
                     self.log(line, level="normal")
             
+            # Leer línea por línea y manejar errores conocidos
+            for line in self.process.stdout:
+                if not self.downloading:
+                    try:
+                        self.process.terminate()
+                    except Exception:
+                        pass
+                    break
+                line = line.rstrip()
+                if line:
+                    self.log(line, level="normal")
+                    # Detectar mensajes de error comunes y reportarlos
+                    if "ERROR:" in line or "error" in line.lower():
+                        # Mostrar aviso al usuario (no bloquear loop)
+                        self.log("Se detectó un posible error en la descarga.", level="warning")
+
             # Esperar a que termine
-            returncode = self.process.wait()
-            
+            try:
+                returncode = self.process.wait()
+            except Exception:
+                returncode = -1
+
             self.log("="*80, level="info")
-            
-            if returncode == 0:
+
+            if returncode == 0 and self.downloading:
                 self.log("✓ Descarga completada exitosamente", level="success")
             elif self.downloading is False:
                 self.log("✗ Descarga cancelada por el usuario", level="warning")
@@ -358,13 +411,85 @@ class YTDLPLauncher:
                 self.log(f"✗ Error en la descarga (código: {returncode})", level="error")
         
         except Exception as e:
+            # Capturar y mostrar errores en la interfaz
             self.log(f"✗ Error: {str(e)}", level="error")
+            messagebox.showerror("Error", f"Ocurrió un error durante la descarga:\n{str(e)}")
         
         finally:
             self.downloading = False
             self.download_btn.config(state=tk.NORMAL)
             self.stop_btn.config(state=tk.DISABLED)
             self.url_text.config(state=tk.NORMAL)
+
+    def check_and_update_yt_dlp(self):
+        """Comprueba la versión más reciente de yt-dlp y ofrece actualizarla.
+
+        Busca la versión en GitHub Releases y compara con la versión local (si existe).
+        Si hay una versión más reciente, descarga el binario `yt-dlp.exe` y lo reemplaza.
+        """
+        try:
+            # Obtener versión remota via GitHub API
+            api_url = "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest"
+            resp = requests.get(api_url, timeout=8)
+            if resp.status_code != 200:
+                return False
+            data = resp.json()
+            latest_tag = data.get('tag_name') or data.get('name')
+
+            # Obtener versión local
+            local_version = None
+            if self.yt_dlp_path.exists():
+                try:
+                    out = subprocess.run([str(self.yt_dlp_path), "--version"], capture_output=True, text=True, timeout=5)
+                    if out.returncode == 0:
+                        local_version = out.stdout.strip()
+                except Exception:
+                    local_version = None
+
+            # Si no hay local, proceder a descargar automáticamente
+            if local_version is None or (latest_tag and local_version != latest_tag):
+                # Preguntar al usuario antes de reemplazar
+                ask = messagebox.askyesno("Actualizar yt-dlp", f"Se ha detectado una nueva versión de yt-dlp ({latest_tag}).\n¿Deseas descargarla y actualizar? (recomendado)")
+                if not ask:
+                    return False
+
+                # Descargar binario desde enlace conocido
+                download_url = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
+                tmp_path = self.script_dir / "yt-dlp.new.exe"
+                with requests.get(download_url, stream=True, timeout=60) as r:
+                    r.raise_for_status()
+                    with open(tmp_path, 'wb') as f:
+                        for chunk in r.iter_content(chunk_size=8192):
+                            if chunk:
+                                f.write(chunk)
+
+                # Reemplazar el binario existente
+                try:
+                    if self.yt_dlp_path.exists():
+                        backup = self.script_dir / f"yt-dlp.backup.{local_version or 'old'}.exe"
+                        try:
+                            self.yt_dlp_path.replace(backup)
+                        except Exception:
+                            # fallback remove
+                            try:
+                                self.yt_dlp_path.unlink()
+                            except Exception:
+                                pass
+                    tmp_path.replace(self.yt_dlp_path)
+                    messagebox.showinfo("Actualización completada", "yt-dlp se ha actualizado correctamente.")
+                    return True
+                except Exception as e:
+                    # Intentar limpieza
+                    try:
+                        if tmp_path.exists():
+                            tmp_path.unlink()
+                    except Exception:
+                        pass
+                    messagebox.showwarning("Actualización fallida", f"No se pudo actualizar yt-dlp:\n{e}")
+                    return False
+
+        except Exception:
+            return False
     
     def stop_download(self):
         """Detener la descarga en curso"""

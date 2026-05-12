@@ -1,20 +1,85 @@
-# Byte-compiled / optimized / DLL files
+# -----------------------------
+# Gitignore recomendado para proyecto
+# -----------------------------
+
+# --- Entornos virtuales (Python) ---
+.venv/
+venv/
+env/
+ENV/
+.env
+
+
+# --- PyInstaller / Paquetes ---
+dist/
+build/
+build_final/
+*.spec
+*.manifest
+
+
+# --- Binarios pesados y ejecutables ---
+# Evitar subir ffmpeg/ffprobe o cualquier .exe/.msi generado
+/ffmpeg.exe
+/ffprobe.exe
+**/ffmpeg.exe
+**/ffprobe.exe
+*.exe
+*.msi
+
+
+# --- Caché y archivos compilados de Python ---
 __pycache__/
 *.py[cod]
-*$py.class
+*.pyo
+*.pyd
 
-# Distribution / packaging
-build/
-dist/
-*.spec
-dist/**
 
-# Virtual env
-.venv/
+# --- Paquetes / Artefactos ---
+*.egg-info/
+*.egg
+*.whl
 
-# Local downloads
-descargas/
 
-# Editor
+# --- Tests / Coverage ---
+.pytest_cache/
+coverage/
+htmlcov/
+.cache
+
+
+# --- Sistema / Editor ---
+Thumbs.db
+desktop.ini
+.DS_Store
 .vscode/
 .idea/
+*.sublime-project
+*.sublime-workspace
+
+
+# --- Descargas locales / medios (evitar subir videos de prueba) ---
+descargas/
+downloads/
+videos/
+media/
+# Opcional: ignorar extensiones de medios grandes
+*.mp4
+*.mkv
+*.webm
+*.mov
+*.avi
+*.mp3
+*.flac
+
+
+# --- Logs / temporales ---
+*.log
+tmp/
+temp/
+*.tmp
+
+
+# --- OS specific ---
+ehthumbs.db
+Icon?
