@@ -1,0 +1,105 @@
+╔════════════════════════════════════════════════════════════════════════════╗
+║                 yt-dlp Launcher Pro v2.1 - INICIO RÁPIDO                   ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+📌 OPCIÓN 1 - Más Fácil (Desde c:\Youtube\):
+
+   ➤ Haz doble clic en: Ejecutar_EXE.bat
+   
+   Esto abre la aplicación automáticamente
+
+
+📁 OPCIÓN 2 - Desde la carpeta build_final:
+
+   Ve a la carpeta 'build_final/' y:
+   
+   ➤ Haz doble clic en: Ejecutar.bat
+   
+   O ejecuta directamente: yt-dlp Launcher.exe
+
+
+✨ CARACTERÍSTICAS v2.1:
+
+   ✓ Interfaz completamente rediseñada (modo oscuro profesional)
+   ✓ 5 botones para diferentes opciones:
+     • 🎬 Mejor Calidad (MP4) - Máxima calidad disponible
+     • 🎵 Solo Audio (MP3) - Extrae solo el audio
+     • 📱 1080p (MP4) - Máximo 1080p
+     • 📺 720p (MP4) - Máximo 720p  
+     • 📹 480p (MP4) - Máximo 480p
+   
+   ✓ Campo de URL funcional - Pega directamente con Ctrl+V
+   ✓ Opción de Playlist - Marca para descargar series
+   ✓ Registro detallado de descarga en tiempo real
+   ✓ SIN ventana de consola al ejecutar
+   ✓ Descargas organizadas en carpeta "descargas/"
+
+
+🎯 PRIMER USO:
+
+   1. Ejecuta "Ejecutar_EXE.bat" desde c:\Youtube\
+   2. Pega URL de YouTube (video o playlist)
+   3. Selecciona formato con los botones
+   4. (Opcional) Marca "Descargar como Playlist"
+   5. Haz clic en "DESCARGAR"
+   6. ✓ Los archivos se guardan en: c:\Youtube\descargas\
+
+
+📁 TUS VIDEOS ESTARÁN EN:
+
+   c:\Youtube\descargas\
+   
+   Esta carpeta se crea automáticamente la primera vez que descargas.
+   Los videos descargados se guardan SIEMPRE aquí, sin importar
+   desde dónde ejecutes el programa.
+
+
+💡 PISTAS:
+
+   • La URL se pega con Ctrl+V directamente en el campo
+   • Elige el formato antes de descargar
+   • Los botones mostrarán cuál está seleccionado (azul)
+   • La consola abajo muestra el progreso en tiempo real
+   • Puedes detener cualquier descarga con "DETENER"
+   • Todos los videos se guardan en la carpeta "descargas/"
+
+
+🚀 VENTAJAS:
+
+   ✓ No necesitas Python instalado
+   ✓ Interfaz moderna y profesional
+   ✓ Sin ventana de consola fea
+   ✓ 5 opciones de calidad de video
+   ✓ Portátil (puedes copiar la carpeta build_final/ a otro lugar)
+   ✓ Funciona con URLs de video y playlists
+   ✓ Organiza todos los videos en una carpeta
+
+
+📂 ESTRUCTURA:
+
+   c:\Youtube\
+   ├── Ejecutar_EXE.bat          ← Ejecuta desde aquí
+   ├── descargas/                 ← 📥 TUS VIDEOS AQUÍ (abre este carpeta)
+   ├── build_final/
+   │   ├── Ejecutar.bat
+   │   ├── yt-dlp Launcher.exe
+   │   ├── yt-dlp.exe
+   │   ├── ffmpeg.exe
+   │   └── ffprobe.exe
+   └── yt_dlp_launcher.py
+
+
+🔍 ENCUENTRA TUS VIDEOS:
+
+   1. Abre el Explorador de Windows
+   2. Ve a: C:\Youtube\descargas\
+   3. Ahí estarán todos tus videos descargados
+   
+   Los videos se guardan SIEMPRE en c:\Youtube\descargas\
+   sin importar desde dónde ejecutes el programa.
+
+
+╔════════════════════════════════════════════════════════════════════════════╗
+║    ¡Listo para usar! Haz doble clic en: Ejecutar_EXE.bat                   ║
+╚════════════════════════════════════════════════════════════════════════════╝
+

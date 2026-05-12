@@ -1,0 +1,4 @@
+customtkinter>=6.4
+Pillow>=9.0
+yt-dlp>=2024.12.1
+pyinstaller>=6.0
